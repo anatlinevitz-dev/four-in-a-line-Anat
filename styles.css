@@ -1,0 +1,435 @@
+/* ============================================================
+   Connect Four — styles.css
+   3D board & disc look via CSS gradients and shadows.
+   ============================================================ */
+
+/* ---------- Reset & Base ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --blue:        #1a6cf5;
+  --blue-light:  #5a9dff;
+  --blue-dark:   #0d3ea6;
+  --red:         #e03030;
+  --red-light:   #ff7070;
+  --red-dark:    #8b0000;
+  --board-bg:    #1565c0;
+  --board-edge:  #0d47a1;
+  --cell-bg:     #0a0a1e;
+  --gold:        #f5c518;
+  --gold-dark:   #b8860b;
+  --bg:          #10101e;
+  --text:        #e8e8f0;
+  --shadow:      rgba(0,0,0,0.6);
+  --radius-cell: 50%;
+}
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: radial-gradient(ellipse at top, #1a1a3e 0%, #0a0a18 100%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px 10px 40px;
+}
+
+/* ---------- App Shell ---------- */
+#app {
+  width: 100%;
+  max-width: 660px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+/* ---------- Header ---------- */
+header {
+  text-align: center;
+}
+
+header h1 {
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+  background: linear-gradient(135deg, #60aaff, #ffffff, #60aaff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 8px rgba(96,170,255,0.4));
+}
+
+.subtitle {
+  font-size: 1rem;
+  color: #8899cc;
+  letter-spacing: 2px;
+  margin-top: 2px;
+}
+
+/* ---------- Controls ---------- */
+#controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+button {
+  padding: 10px 22px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, #1565c0, #0d47a1);
+  color: #fff;
+  border: 1px solid #2277dd;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.25);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#controls label {
+  font-size: 0.9rem;
+  color: #aac0ee;
+}
+
+#ai-depth {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #1a2a50;
+  color: #dde8ff;
+  border: 1px solid #2277dd;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* ---------- Status Bar ---------- */
+#status-bar {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#turn-indicator {
+  font-size: 1.15rem;
+  font-weight: 600;
+  padding: 6px 22px;
+  border-radius: 20px;
+  background: #1a2a50;
+  border: 1px solid #2b3f70;
+  letter-spacing: 0.5px;
+}
+
+#turn-indicator.human-turn {
+  color: var(--blue-light);
+  border-color: var(--blue);
+  box-shadow: 0 0 12px rgba(26,108,245,0.35);
+}
+
+#turn-indicator.computer-turn {
+  color: var(--red-light);
+  border-color: var(--red);
+  box-shadow: 0 0 12px rgba(224,48,48,0.35);
+}
+
+#turn-indicator.draw-state {
+  color: #aaa;
+  border-color: #555;
+}
+
+#thinking-indicator {
+  font-size: 1.1rem;
+  color: var(--red-light);
+  font-style: italic;
+}
+
+#thinking-indicator .dots span {
+  animation: blink 1.2s infinite;
+}
+#thinking-indicator .dots span:nth-child(2) { animation-delay: 0.3s; }
+#thinking-indicator .dots span:nth-child(3) { animation-delay: 0.6s; }
+
+@keyframes blink {
+  0%, 100% { opacity: 0.2; }
+  50%       { opacity: 1;   }
+}
+
+.hidden { display: none !important; }
+
+/* ---------- Board Wrapper (3-D illusion) ---------- */
+#board-wrapper {
+  position: relative;
+  /* Perspective for the 3D tilt */
+  perspective: 900px;
+}
+
+/* Column hover arrows */
+#column-arrows {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  margin-bottom: 4px;
+}
+
+.col-arrow {
+  width: 70px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: var(--blue-light);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+  user-select: none;
+}
+
+.col-arrow:hover {
+  background: rgba(26,108,245,0.2);
+  transform: translateY(-2px);
+}
+
+.col-arrow.disabled {
+  opacity: 0.2;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* The board itself */
+#board {
+  display: grid;
+  grid-template-columns: repeat(7, 70px);
+  grid-template-rows: repeat(6, 70px);
+  gap: 8px;
+  padding: 16px;
+  background:
+    /* top highlight edge */
+    linear-gradient(to bottom, rgba(255,255,255,0.18) 0%, transparent 18px),
+    /* board face */
+    linear-gradient(160deg, #1976d2 0%, #1565c0 60%, #0d47a1 100%);
+  border-radius: 14px;
+  border: 2px solid #2980b9;
+  /* 3-D raised effect */
+  box-shadow:
+    0 6px 0   #0a3070,
+    0 12px 0  #072050,
+    0 20px 40px rgba(0,0,0,0.7),
+    inset 0 1px 0 rgba(255,255,255,0.15);
+  /* Subtle 3-D tilt */
+  transform: rotateX(4deg);
+  transform-style: preserve-3d;
+}
+
+/* ---------- Cells ---------- */
+.cell {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  /* "hole" look: dark recessed circle */
+  background:
+    radial-gradient(circle at 35% 30%, #1e1e3c 0%, #08081a 65%, #000010 100%);
+  box-shadow:
+    inset 0 4px 10px rgba(0,0,0,0.8),
+    inset 0 -2px 4px rgba(255,255,255,0.04),
+    0 1px 2px rgba(255,255,255,0.07);
+  transition: transform 0.12s;
+}
+
+.cell:hover {
+  transform: scale(1.04);
+}
+
+/* ---- Blue (human) disc ---- */
+.cell.blue {
+  background:
+    radial-gradient(circle at 35% 25%, #8ec5ff 0%, var(--blue) 45%, var(--blue-dark) 100%);
+  box-shadow:
+    inset 0 3px 8px rgba(255,255,255,0.35),
+    inset 0 -4px 8px rgba(0,0,50,0.4),
+    0 4px 14px rgba(26,108,245,0.55),
+    0 0 20px rgba(26,108,245,0.25);
+  animation: drop-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* ---- Red (computer) disc ---- */
+.cell.red {
+  background:
+    radial-gradient(circle at 35% 25%, #ffaaaa 0%, var(--red) 45%, var(--red-dark) 100%);
+  box-shadow:
+    inset 0 3px 8px rgba(255,255,255,0.35),
+    inset 0 -4px 8px rgba(50,0,0,0.4),
+    0 4px 14px rgba(224,48,48,0.55),
+    0 0 20px rgba(224,48,48,0.25);
+  animation: drop-in 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* Disc drop animation */
+@keyframes drop-in {
+  0%   { transform: translateY(-300%) scale(0.8); opacity: 0.6; }
+  80%  { transform: translateY(8%)    scale(1.04); }
+  100% { transform: translateY(0%)    scale(1);    opacity: 1;   }
+}
+
+/* Winning cell pulse */
+.cell.win {
+  animation: pulse-win 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-win {
+  from { transform: scale(1);    filter: brightness(1); }
+  to   { transform: scale(1.13); filter: brightness(1.4); }
+}
+
+/* ---------- Coin Overlay ---------- */
+#coin-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fade-in 0.3s ease;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+#coin-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+/* --- 3-D Coin --- */
+#coin {
+  width: 120px;
+  height: 120px;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: spin-coin 2.4s ease-out forwards;
+}
+
+@keyframes spin-coin {
+  0%   { transform: rotateY(0deg)    scale(0.4); }
+  40%  { transform: rotateY(900deg)  scale(1.1); }
+  70%  { transform: rotateY(1060deg) scale(1); }
+  85%  { transform: rotateY(1080deg) scale(1.05); }
+  100% { transform: rotateY(1080deg) scale(1); }
+}
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  /* Gold glossy disc */
+  background:
+    radial-gradient(circle at 38% 30%, #ffe97a 0%, var(--gold) 45%, var(--gold-dark) 100%);
+  border: 5px solid #c8920a;
+  box-shadow:
+    inset 0 4px 12px rgba(255,255,255,0.5),
+    inset 0 -6px 12px rgba(100,60,0,0.4),
+    0 6px 24px rgba(245,197,24,0.6),
+    0 0 40px rgba(245,197,24,0.3);
+}
+
+.coin-face.back {
+  transform: rotateY(180deg);
+}
+
+.coin-b {
+  font-size: 3rem;
+  color: #7a4800;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+
+#win-message {
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+
+#win-message.blue-wins { color: var(--blue-light); }
+#win-message.red-wins  { color: var(--red-light);  }
+#win-message.draw-msg  { color: #bbbbbb; }
+
+#btn-play-again {
+  font-size: 1rem;
+  padding: 12px 30px;
+  background: linear-gradient(135deg, #f5c518, #c8920a);
+  color: #3a2200;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(245,197,24,0.4);
+}
+
+#btn-play-again:hover {
+  filter: brightness(1.15);
+}
+
+/* ---------- How To Play ---------- */
+#how-to-play {
+  width: 100%;
+  max-width: 560px;
+  background: #13162a;
+  border: 1px solid #2b3f70;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 0.9rem;
+}
+
+#how-to-play summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1rem;
+  color: #aac0ee;
+  user-select: none;
+}
+
+#how-to-play ul {
+  margin-top: 10px;
+  padding-left: 20px;
+  line-height: 1.9;
+  color: #c0ceee;
+}
+
+.blue-label { color: var(--blue-light); font-weight: 700; }

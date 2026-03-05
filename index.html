@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4 בשורה</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #1a1a2e;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 16px;
+      padding: 20px;
+    }
+
+    h1 { font-size: 2.2rem; letter-spacing: 2px; }
+
+    /* --- שמות שחקנים --- */
+    #name-setup {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .name-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .name-field label { font-size: 0.95rem; }
+    .name-field input {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 2px solid #0077b6;
+      background: #16213e;
+      color: white;
+      font-size: 0.95rem;
+      width: 130px;
+    }
+    .dot-red  { color: #ef233c; font-size: 1.3rem; }
+    .dot-yell { color: #f7c948; font-size: 1.3rem; }
+
+    /* --- ניקוד --- */
+    #scoreboard {
+      display: flex;
+      gap: 32px;
+      background: #16213e;
+      padding: 10px 28px;
+      border-radius: 14px;
+      font-size: 1.1rem;
+    }
+    .score-item { text-align: center; }
+    .score-item .score-name { font-size: 0.85rem; opacity: 0.8; }
+    .score-item .score-num  { font-size: 1.6rem; font-weight: bold; }
+    #score1 .score-num { color: #ef233c; }
+    #score2 .score-num { color: #f7c948; }
+
+    /* --- סטטוס --- */
+    #status {
+      font-size: 1.25rem;
+      min-height: 2rem;
+      background: #16213e;
+      padding: 6px 24px;
+      border-radius: 20px;
+      text-align: center;
+    }
+
+    /* --- לוח --- */
+    #board-wrapper {
+      background: #0077b6;
+      padding: 14px;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(7, 68px);
+      grid-template-rows: repeat(6, 68px);
+      gap: 8px;
+    }
+
+    .cell {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #1a1a2e;
+      cursor: pointer;
+      transition: filter 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .cell:hover { filter: brightness(1.25); }
+
+    /* אנימציית נפילה */
+    @keyframes fall {
+      from { transform: translateY(-420px); }
+      to   { transform: translateY(0); }
+    }
+
+    .cell.player1 {
+      background: #ef233c;
+      box-shadow: inset 0 -4px 8px rgba(0,0,0,0.3);
+    }
+    .cell.player2 {
+      background: #f7c948;
+      box-shadow: inset 0 -4px 8px rgba(0,0,0,0.3);
+    }
+    .cell.dropping {
+      animation: fall 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .cell.win {
+      animation: pulse 0.55s infinite alternate;
+    }
+    @keyframes pulse {
+      from { transform: scale(1);    box-shadow: 0 0 8px  rgba(255,255,255,0.4); }
+      to   { transform: scale(1.12); box-shadow: 0 0 20px rgba(255,255,255,0.8); }
+    }
+
+    /* --- כפתורים --- */
+    .btn-row { display: flex; gap: 12px; }
+    button {
+      padding: 10px 28px;
+      font-size: 1rem;
+      background: #0077b6;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background: #0096c7; }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    /* --- overlay ניצחון --- */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+    #overlay.show { display: flex; }
+    #overlay-box {
+      background: #16213e;
+      border: 3px solid #0077b6;
+      border-radius: 20px;
+      padding: 40px 50px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    #overlay-box h2 { font-size: 2rem; }
+    #overlay-box p  { font-size: 1.1rem; opacity: 0.8; }
+  </style>
+</head>
+<body>
+
+<h1>4 בשורה</h1>
+
+<!-- שמות שחקנים -->
+<div id="name-setup">
+  <div class="name-field">
+    <span class="dot-red">●</span>
+    <label for="name1">שמך:</label>
+    <input id="name1" type="text" value="שחקן" maxlength="14">
+  </div>
+  <div class="name-field">
+    <span class="dot-yell">●</span>
+    <label>מחשב</label>
+  </div>
+</div>
+
+<!-- ניקוד -->
+<div id="scoreboard">
+  <div class="score-item" id="score1">
+    <div class="score-name" id="label1">שחקן</div>
+    <div class="score-num" id="num1">0</div>
+  </div>
+  <div class="score-item" style="opacity:0.5;">
+    <div class="score-name">תיקו</div>
+    <div class="score-num" id="numDraw">0</div>
+  </div>
+  <div class="score-item" id="score2">
+    <div class="score-name">מחשב</div>
+    <div class="score-num" id="num2">0</div>
+  </div>
+</div>
+
+<!-- סטטוס -->
+<div id="status">התור שלך</div>
+
+<!-- לוח -->
+<div id="board-wrapper">
+  <div id="board"></div>
+</div>
+
+<!-- כפתורים -->
+<div class="btn-row">
+  <button onclick="resetGame()">משחק חדש</button>
+</div>
+
+<!-- חלון ניצחון -->
+<div id="overlay">
+  <div id="overlay-box">
+    <h2 id="overlay-title"></h2>
+    <p id="overlay-sub"></p>
+    <button onclick="resetGame()">עוד משחק</button>
+  </div>
+</div>
+
+<script>
+  const ROWS = 6, COLS = 7;
+  const HUMAN = 1, AI = 2;
+  const AI_DEPTH = 5;
+
+  let board, currentPlayer, gameOver, aiThinking;
+  let scores = { 1: 0, 2: 0, draw: 0 };
+
+  const boardEl   = document.getElementById('board');
+  const statusEl  = document.getElementById('status');
+  const overlayEl = document.getElementById('overlay');
+  const name1In   = document.getElementById('name1');
+
+  function playerName(p) {
+    return p === HUMAN ? (name1In.value.trim() || 'שחקן') : 'מחשב';
+  }
+
+  function initBoard() {
+    board         = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    currentPlayer = HUMAN;
+    gameOver      = false;
+    aiThinking    = false;
+    overlayEl.classList.remove('show');
+    statusEl.textContent = 'התור שלך';
+    document.getElementById('label1').textContent = playerName(HUMAN);
+    renderBoard();
+  }
+
+  /* ---- render ---- */
+  function renderBoard(droppingRow, droppingCol) {
+    boardEl.innerHTML = '';
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (board[r][c] === HUMAN) cell.classList.add('player1');
+        if (board[r][c] === AI)    cell.classList.add('player2');
+        if (r === droppingRow && c === droppingCol) cell.classList.add('dropping');
+        cell.addEventListener('click', () => handleClick(c));
+        boardEl.appendChild(cell);
+      }
+    }
+  }
+
+  /* ---- click handler ---- */
+  function handleClick(col) {
+    if (gameOver || aiThinking || currentPlayer !== HUMAN) return;
+    placePiece(col, HUMAN);
+  }
+
+  /* ---- place piece (human or AI) ---- */
+  function placePiece(col, player) {
+    const row = getRow(col);
+    if (row === -1) return;
+
+    board[row][col] = player;
+    renderBoard(row, col);   // עם אנימציית נפילה
+
+    const winCells = checkWin(row, col, player);
+    if (winCells) {
+      highlightWin(winCells);
+      gameOver = true;
+      scores[player]++;
+      updateScoreDisplay();
+      setTimeout(() => showOverlay(
+        `${playerName(player)} ניצח! ${player === HUMAN ? '🎉' : '🤖'}`,
+        'לחץ "עוד משחק" להמשך'
+      ), 700);
+      return;
+    }
+
+    if (isDraw()) {
+      gameOver = true;
+      scores.draw++;
+      updateScoreDisplay();
+      setTimeout(() => showOverlay('תיקו!', 'הלוח מלא — לא ניצח אף אחד'), 400);
+      return;
+    }
+
+    currentPlayer = player === HUMAN ? AI : HUMAN;
+
+    if (currentPlayer === AI) {
+      aiThinking = true;
+      statusEl.textContent = 'המחשב חושב...';
+      setTimeout(() => {
+        const bestCol = getBestMove();
+        aiThinking = false;
+        placePiece(bestCol, AI);
+      }, 350);
+    } else {
+      statusEl.textContent = `התור שלך, ${playerName(HUMAN)}`;
+    }
+  }
+
+  /* ---- overlay ---- */
+  function showOverlay(title, sub) {
+    document.getElementById('overlay-title').textContent = title;
+    document.getElementById('overlay-sub').textContent   = sub;
+    overlayEl.classList.add('show');
+  }
+
+  /* ---- score display ---- */
+  function updateScoreDisplay() {
+    document.getElementById('num1').textContent    = scores[1];
+    document.getElementById('num2').textContent    = scores[2];
+    document.getElementById('numDraw').textContent = scores.draw;
+  }
+
+  /* ---- helpers ---- */
+  function getRow(col) {
+    for (let r = ROWS - 1; r >= 0; r--)
+      if (board[r][col] === 0) return r;
+    return -1;
+  }
+
+  function isDraw() { return board[0].every(c => c !== 0); }
+
+  function checkWin(row, col, player) {
+    const dirs = [[[0,1],[0,-1]],[[1,0],[-1,0]],[[1,1],[-1,-1]],[[1,-1],[-1,1]]];
+    for (const [d1, d2] of dirs) {
+      const cells = [[row, col], ...line(row, col, d1, player), ...line(row, col, d2, player)];
+      if (cells.length >= 4) return cells;
+    }
+    return null;
+  }
+
+  function line(row, col, [dr, dc], player) {
+    const cells = [];
+    let r = row + dr, c = col + dc;
+    while (r >= 0 && r < ROWS && c >= 0 && c < COLS && board[r][c] === player) {
+      cells.push([r, c]); r += dr; c += dc;
+    }
+    return cells;
+  }
+
+  function highlightWin(cells) {
+    const all = boardEl.querySelectorAll('.cell');
+    for (const [r, c] of cells) all[r * COLS + c].classList.add('win');
+  }
+
+  /* ---- AI: minimax + alpha-beta ---- */
+  const COL_ORDER = [3, 2, 4, 1, 5, 0, 6];
+
+  function getBestMove() {
+    let best = -Infinity, bestCol = 3;
+    for (const c of COL_ORDER) {
+      const row = getRow(c);
+      if (row === -1) continue;
+      board[row][c] = AI;
+      const score = minimax(AI_DEPTH - 1, -Infinity, Infinity, false);
+      board[row][c] = 0;
+      if (score > best) { best = score; bestCol = c; }
+    }
+    return bestCol;
+  }
+
+  function minimax(depth, alpha, beta, maximizing) {
+    if (terminalWin(AI))    return 10000 + depth;
+    if (terminalWin(HUMAN)) return -10000 - depth;
+    if (isDraw() || depth === 0) return evalBoard();
+
+    if (maximizing) {
+      let val = -Infinity;
+      for (const c of COL_ORDER) {
+        const row = getRow(c);
+        if (row === -1) continue;
+        board[row][c] = AI;
+        val = Math.max(val, minimax(depth - 1, alpha, beta, false));
+        board[row][c] = 0;
+        alpha = Math.max(alpha, val);
+        if (beta <= alpha) break;
+      }
+      return val;
+    } else {
+      let val = Infinity;
+      for (const c of COL_ORDER) {
+        const row = getRow(c);
+        if (row === -1) continue;
+        board[row][c] = HUMAN;
+        val = Math.min(val, minimax(depth - 1, alpha, beta, true));
+        board[row][c] = 0;
+        beta = Math.min(beta, val);
+        if (beta <= alpha) break;
+      }
+      return val;
+    }
+  }
+
+  function terminalWin(player) {
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        if (board[r][c] === player && checkWin(r, c, player)) return true;
+    return false;
+  }
+
+  function evalBoard() {
+    let score = 0;
+    // העדפת עמודה מרכזית
+    for (let r = 0; r < ROWS; r++) {
+      if (board[r][3] === AI)    score += 3;
+      if (board[r][3] === HUMAN) score -= 3;
+    }
+    // חלונות אופקיים
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c <= COLS - 4; c++)
+        score += scoreWindow([board[r][c], board[r][c+1], board[r][c+2], board[r][c+3]]);
+    // חלונות אנכיים
+    for (let c = 0; c < COLS; c++)
+      for (let r = 0; r <= ROWS - 4; r++)
+        score += scoreWindow([board[r][c], board[r+1][c], board[r+2][c], board[r+3][c]]);
+    // אלכסון
+    for (let r = 0; r <= ROWS - 4; r++)
+      for (let c = 0; c <= COLS - 4; c++) {
+        score += scoreWindow([board[r][c], board[r+1][c+1], board[r+2][c+2], board[r+3][c+3]]);
+        score += scoreWindow([board[r+3][c], board[r+2][c+1], board[r+1][c+2], board[r][c+3]]);
+      }
+    return score;
+  }
+
+  function scoreWindow(w) {
+    const ai = w.filter(x => x === AI).length;
+    const hu = w.filter(x => x === HUMAN).length;
+    const em = w.filter(x => x === 0).length;
+    if (ai === 4) return 100;
+    if (ai === 3 && em === 1) return 5;
+    if (ai === 2 && em === 2) return 2;
+    if (hu === 3 && em === 1) return -4;
+    if (hu === 4) return -100;
+    return 0;
+  }
+
+  function resetGame() { initBoard(); }
+
+  initBoard();
+</script>
+</body>
+</html>
